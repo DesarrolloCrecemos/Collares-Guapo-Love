@@ -3458,13 +3458,14 @@ add_shortcode('collar_gummy', 'collar_gummy_shortcode');
 // ============================================================
 // Shortcode "Nuestros collares" para HOME
 // Uso: [collares_home]
-//      [collares_home titulo="Nuestros productos"]
-// Muestra los 2 productos (Configurador y Gummy) en cards con imagen,
-// título, descripción y botón que lleva a cada página de producto.
+//      [collares_home titulo="Nuestros collares"]
+// Muestra 4 productos en cards con imagen, título, descripción y botón:
+// Configurador, Gummy, Pañoletas y Prendedores. Precio, imagen y enlace
+// de Pañoletas y Prendedores salen de WooCommerce (ver collares_home_extras()).
 // ============================================================
 function collares_home_shortcode($atts) {
     $atts = shortcode_atts(array(
-        'titulo' => 'Nuestros collares',
+        'titulo' => 'Nuestros productos',
     ), $atts);
 
     $collar_id   = (int) get_option('collar_product_id', 0);
@@ -3485,6 +3486,8 @@ function collares_home_shortcode($atts) {
             $gummy_img = wp_get_attachment_image_url($gummy_img_id, 'large');
         }
     }
+
+    $extras = collares_home_extras();
 
     ob_start();
     ?>
@@ -3652,12 +3655,83 @@ function collares_home_shortcode($atts) {
                 </div>
             </div>
 
+            <?php foreach ($extras as $x): ?>
+            <!-- Card: <?php echo esc_html($x['titulo']); ?> -->
+            <div class="collar-card">
+                <?php if ($x['img']): ?>
+                    <img src="<?php echo esc_url($x['img']); ?>" alt="<?php echo esc_attr($x['titulo']); ?>" class="collar-card-img" loading="lazy" />
+                <?php endif; ?>
+                <div class="collar-card-body">
+                    <span class="collar-card-tag" style="<?php echo esc_attr($x['tag_style']); ?>"><?php echo esc_html($x['tag']); ?></span>
+                    <h3 class="collar-card-title"><?php echo esc_html($x['titulo']); ?></h3>
+                    <p class="collar-card-desc"><?php echo esc_html($x['desc']); ?></p>
+                    <?php if ($x['precio']): ?>
+                        <div class="collar-card-price">Desde $<?php echo esc_html(number_format($x['precio'], 0, ',', '.')); ?> <small>COP</small></div>
+                    <?php endif; ?>
+                    <a href="<?php echo esc_url($x['url']); ?>" class="collar-card-btn<?php echo $x['rosa'] ? ' btn-pink' : ''; ?>"><?php echo esc_html($x['boton']); ?></a>
+                </div>
+            </div>
+            <?php endforeach; ?>
+
         </div>
     </div>
     <?php
     return ob_get_clean();
 }
 add_shortcode('collares_home', 'collares_home_shortcode');
+
+// Cards de Pañoletas y Prendedores para [collares_home]. Busca el producto
+// por slug; si no existe o no está publicado, la card no aparece. El enlace va
+// a la página de la línea (/panoletas/, /prendedores/) y, si no existe, al producto.
+function collares_home_extras() {
+    $lineas = array(
+        array(
+            'slug'      => 'panoletas-guapo-love',
+            'pagina'    => 'panoletas',
+            'titulo'    => 'Pañoletas Magic World',
+            'tag'       => '🌟 Bordadas a mano',
+            'tag_style' => 'background:#ede9fe;color:#5b21b6;border-color:#ddd6fe;',
+            'desc'      => 'Bordadas a mano, con amuletos y espejos. Sin género ni etiquetas: lucen hermosas en ti y en tu peludo.',
+            'boton'     => 'Ver pañoletas',
+            'rosa'      => true,
+        ),
+        array(
+            'slug'      => 'prendedores-bordados-loveme',
+            'pagina'    => 'prendedores',
+            'titulo'    => 'Prendedores bordados ¡LOVEme!',
+            'tag'       => '💖 Edición limitada',
+            'tag_style' => 'background:#fdeef8;color:#c90278;border-color:#F3B5D2;',
+            'desc'      => 'Bordados 100% a mano, cada uno con su propia historia de amor peludo. Nunca nos quedan iguales.',
+            'boton'     => 'Ver prendedores',
+            'rosa'      => false,
+        ),
+    );
+
+    $cards = array();
+    foreach ($lineas as $l) {
+        $post = get_page_by_path($l['slug'], OBJECT, 'product');
+        if (!$post || $post->post_status !== 'publish' || !function_exists('wc_get_product')) {
+            continue;
+        }
+        $product = wc_get_product($post->ID);
+        if (!$product) {
+            continue;
+        }
+        $precio = $product->is_type('variable')
+            ? (float) $product->get_variation_price('min', true)
+            : (float) $product->get_price();
+        $pagina = get_page_by_path($l['pagina']);
+        $url    = ($pagina && $pagina->post_status === 'publish')
+            ? get_permalink($pagina)
+            : get_permalink($post->ID);
+
+        $l['img']    = wp_get_attachment_image_url($product->get_image_id(), 'large');
+        $l['precio'] = $precio;
+        $l['url']    = $url;
+        $cards[]     = $l;
+    }
+    return $cards;
+}
 
 // Evitar que WooCommerce agrupe productos personalizados
 add_filter('woocommerce_cart_item_data_to_validate', function($cart_item_data) {
