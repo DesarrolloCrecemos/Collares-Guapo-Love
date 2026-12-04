@@ -3494,7 +3494,7 @@ function collares_home_shortcode($atts) {
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap');
     .collares-home-wrap {
-        max-width: 1100px;
+        max-width: 1200px;
         margin: 30px auto;
         padding: 0 16px;
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -3505,23 +3505,65 @@ function collares_home_shortcode($atts) {
         font-size: 38px;
         letter-spacing: 1px;
         color: #c90278;
-        margin: 0 0 28px;
+        margin: 0 0 24px;
         font-weight: normal;
     }
+    /* Escritorio: 4 en fila. Tablet: 2x2. Móvil: carrusel deslizable. */
     .collares-home-grid {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 28px;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
     }
+    @media (max-width: 1024px) {
+        .collares-home-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .collares-home-dots { display: none; }
     @media (max-width: 720px) {
-        .collares-home-grid { grid-template-columns: 1fr; gap: 22px; }
-        .collares-home-title { font-size: 30px; }
+        .collares-home-title { font-size: 30px; margin-bottom: 16px; }
+        .collares-home-wrap { padding: 0; }
+        .collares-home-grid {
+            display: flex;
+            gap: 14px;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scroll-padding: 0 16px;
+            padding: 4px 16px 14px;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        .collares-home-grid::-webkit-scrollbar { display: none; }
+        .collares-home-grid > .collar-card {
+            flex: 0 0 78%;
+            scroll-snap-align: start;
+        }
+        .collar-card:hover { transform: none; }
+        .collares-home-dots {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 4px;
+        }
+        .collares-home-dots button {
+            width: 8px;
+            height: 8px;
+            min-height: 0;
+            padding: 0;
+            border: 0;
+            border-radius: 999px;
+            background: #F3B5D2;
+            cursor: pointer;
+            transition: width .2s, background .2s;
+        }
+        .collares-home-dots button.is-active {
+            width: 22px;
+            background: #c90278;
+        }
     }
     .collar-card {
         background: #fff;
-        border-radius: 18px;
+        border-radius: 16px;
         overflow: hidden;
-        box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+        box-shadow: 0 4px 14px rgba(0,0,0,0.06);
         border: 1px solid #f3e3ed;
         display: flex;
         flex-direction: column;
@@ -3539,27 +3581,27 @@ function collares_home_shortcode($atts) {
         background: #faf3f7;
     }
     .collar-card-body {
-        padding: 22px 22px 24px;
+        padding: 16px 16px 18px;
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 8px;
         flex: 1;
     }
     .collar-card-tag {
         align-self: flex-start;
         background: #fdeef8;
         color: #c90278;
-        font-size: 11px;
+        font-size: 10px;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.5px;
-        padding: 4px 10px;
+        padding: 3px 9px;
         border-radius: 20px;
         border: 1px solid #F3B5D2;
     }
     .collar-card-title {
         font-family: 'Bebas Neue', sans-serif;
-        font-size: 26px;
+        font-size: 21px;
         letter-spacing: 0.5px;
         color: #111827;
         margin: 0;
@@ -3567,54 +3609,60 @@ function collares_home_shortcode($atts) {
         line-height: 1.1;
     }
     .collar-card-desc {
-        font-size: 14px;
+        font-size: 13px;
         color: #6b7280;
-        line-height: 1.55;
+        line-height: 1.5;
         margin: 0;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
     }
     .collar-card-price {
         font-family: 'Bebas Neue', sans-serif;
-        font-size: 22px;
+        font-size: 20px;
         color: #c90278;
         letter-spacing: 0.5px;
-        margin-top: 4px;
+        margin-top: auto;
+        padding-top: 4px;
     }
     .collar-card-price small {
         font-family: -apple-system, sans-serif;
-        font-size: 12px;
+        font-size: 11px;
         color: #9ca3af;
         font-weight: 500;
         margin-left: 4px;
         letter-spacing: 0;
     }
-    .collar-card-btn {
-        margin-top: auto;
-        display: inline-block;
+    /* El tema pinta los enlaces de rosa: forzar el color del texto del botón. */
+    .collares-home-wrap a.collar-card-btn {
+        margin-top: 2px;
+        display: block;
         background: #FDA303;
-        color: #111;
+        color: #111 !important;
         text-align: center;
         font-family: 'Bebas Neue', sans-serif;
-        font-size: 18px;
+        font-size: 16px;
         letter-spacing: 1px;
-        padding: 12px 18px;
+        padding: 10px 14px;
         border-radius: 999px;
         text-decoration: none;
         transition: background .2s, transform .2s;
         font-weight: normal;
     }
-    .collar-card-btn:hover {
+    .collares-home-wrap a.collar-card-btn:hover {
         background: #e89102;
         text-decoration: none;
-        color: #111;
+        color: #111 !important;
         transform: translateY(-1px);
     }
-    .collar-card-btn.btn-pink {
+    .collares-home-wrap a.collar-card-btn.btn-pink {
         background: #c90278;
-        color: #fff;
+        color: #fff !important;
     }
-    .collar-card-btn.btn-pink:hover {
+    .collares-home-wrap a.collar-card-btn.btn-pink:hover {
         background: #a8006a;
-        color: #fff;
+        color: #fff !important;
     }
     </style>
 
@@ -3631,7 +3679,7 @@ function collares_home_shortcode($atts) {
                 <div class="collar-card-body">
                     <span class="collar-card-tag">✨ Personalizado</span>
                     <h3 class="collar-card-title">Collar de Charms Personalizado</h3>
-                    <p class="collar-card-desc">Diseña un collar único para tu peludo: elige tamaño, color y arma su nombre con charms de letras, números y emojis.</p>
+                    <p class="collar-card-desc">Elige tamaño y color, y arma su nombre con charms de letras, números y emojis.</p>
                     <div class="collar-card-price">Desde $84.900 <small>COP</small></div>
                     <a href="<?php echo esc_url($collar_url ?: '#'); ?>" class="collar-card-btn btn-pink">Personalizar ahora</a>
                 </div>
@@ -3674,7 +3722,44 @@ function collares_home_shortcode($atts) {
             <?php endforeach; ?>
 
         </div>
+        <div class="collares-home-dots" aria-label="Productos"></div>
     </div>
+    <script>
+    // Puntos del carrusel en móvil (solo se ven bajo 720px, ver CSS).
+    (function () {
+        var wraps = document.querySelectorAll('.collares-home-wrap');
+        var wrap = wraps[wraps.length - 1];
+        if (!wrap || wrap.dataset.dots) return;
+        wrap.dataset.dots = '1';
+        var grid = wrap.querySelector('.collares-home-grid');
+        var dots = wrap.querySelector('.collares-home-dots');
+        var cards = grid ? grid.querySelectorAll('.collar-card') : [];
+        if (!dots || cards.length < 2) return;
+        function pos(card) { return card.offsetLeft - cards[0].offsetLeft; }
+        Array.prototype.forEach.call(cards, function (card, i) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.setAttribute('aria-label', 'Ver producto ' + (i + 1));
+            b.addEventListener('click', function () {
+                grid.scrollTo({ left: pos(card), behavior: 'smooth' });
+            });
+            dots.appendChild(b);
+        });
+        function marcar() {
+            var x = grid.scrollLeft, mejor = 0, dist = Infinity;
+            Array.prototype.forEach.call(cards, function (card, i) {
+                var d = Math.abs(pos(card) - x);
+                if (d < dist) { dist = d; mejor = i; }
+            });
+            if (grid.scrollLeft > 0 && grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 2) mejor = cards.length - 1;
+            Array.prototype.forEach.call(dots.children, function (b, i) {
+                b.classList.toggle('is-active', i === mejor);
+            });
+        }
+        grid.addEventListener('scroll', function () { window.requestAnimationFrame(marcar); }, { passive: true });
+        marcar();
+    })();
+    </script>
     <?php
     return ob_get_clean();
 }
@@ -3691,7 +3776,7 @@ function collares_home_extras() {
             'titulo'    => 'Pañoletas Magic World',
             'tag'       => '🌟 Bordadas a mano',
             'tag_style' => 'background:#ede9fe;color:#5b21b6;border-color:#ddd6fe;',
-            'desc'      => 'Bordadas a mano, con amuletos y espejos. Sin género ni etiquetas: lucen hermosas en ti y en tu peludo.',
+            'desc'      => 'Bordadas a mano, con amuletos y espejos. Lucen hermosas en ti y en tu peludo.',
             'boton'     => 'Ver pañoletas',
             'rosa'      => true,
         ),
