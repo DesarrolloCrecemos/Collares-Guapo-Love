@@ -388,6 +388,11 @@ class CollarFeriaPanel {
                 throw new Exception('Hay una letra que no está en el catálogo.');
             }
 
+            $agotada = CollarConfiguratorAJAX::charms_agotados(array(array('value' => $value, 'colorHex' => $hex)));
+            if ($agotada) {
+                throw new Exception('Pieza agotada: ' . $agotada[0] . '. Cámbiala por otro color.');
+            }
+
             $out[] = array(
                 'value'     => $value,
                 'isEmoji'   => $is_emoji,
@@ -430,6 +435,9 @@ class CollarFeriaPanel {
         $color = sanitize_text_field(isset($data['color']) ? $data['color'] : '');
         if (!in_array($color, wp_list_pluck($this->collar_colors(), 'label'), true)) {
             throw new Exception('Color de collar no válido.');
+        }
+        if (CollarConfiguratorAJAX::color_agotado($color, $size)) {
+            throw new Exception(sprintf('El collar %s está agotado en talla %s.', $color, $size));
         }
 
         $charms = $this->sanitize_charms(isset($data['charms']) ? $data['charms'] : null);
@@ -714,12 +722,14 @@ class CollarFeriaPanel {
             'maxBySize'   => CollarConfiguratorAJAX::MAX_CHARMS_BY_SIZE,
             'sizes'       => $this->visible_sizes(),
             'gallery'     => $this->gallery_images(),
-            'xsColors'    => CollarConfiguratorAJAX::XS_ALLOWED_COLORS,
+            'coloresAgotados' => CollarConfiguratorAJAX::COLORES_AGOTADOS,
             'collarColors'=> $this->collar_colors(),
             'charmColors' => $this->charm_colors(),
             'emojis'      => $catalog['emojis'],
             'glitter'     => $catalog['glitter'],
             'soldOut'     => array_values($sold_out),
+            // Letras y emojis sueltos sin stock por color (Collares → Ajustes).
+            'piezasAgotadas' => (object) CollarConfiguratorAJAX::piezas_agotadas(),
             'precache'    => $this->get_precache_urls(),
             // Link de pago: tarifas de envío para la cotización del cajón de pago.
             'shipping'    => CollarConfiguratorAJAX::shipping_options(),

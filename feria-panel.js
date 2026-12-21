@@ -103,9 +103,9 @@
     }
 
     function collarColorAllowed(color) {
-        // XS tiene stock limitado de colores de collar, igual que en la tienda.
-        if (state.size !== 'XS') return true;
-        return (cfg.xsColors || []).indexOf(color.label) !== -1;
+        // Mismos colores agotados por talla que en la tienda.
+        var tallas = (cfg.coloresAgotados || {})[color.label] || [];
+        return tallas.indexOf(state.size) === -1;
     }
 
     var toastTimer = null;
@@ -269,7 +269,18 @@
                 b.style.color = state.charmColor;
                 b.style.textShadow = 'none';
             }
+
+            var agotada = isPiezaAgotada(state.charmColor, b.textContent);
+            b.classList.toggle('is-agotada', agotada);
+            b.disabled = agotada;
+            b.title = agotada ? 'Agotada en este color' : '';
         });
+    }
+
+    /** Letra o emoji sin stock en ese color (lista de Collares → Ajustes). */
+    function isPiezaAgotada(hex, value) {
+        var lista = (cfg.piezasAgotadas || {})[hex] || [];
+        return lista.indexOf(value) !== -1;
     }
 
     function buildEmojis() {
@@ -294,6 +305,12 @@
             img.loading = 'lazy';
             b.appendChild(img);
 
+            if (isPiezaAgotada(state.charmColor, file)) {
+                b.classList.add('is-agotada');
+                b.disabled = true;
+                b.title = 'Agotado en este color';
+            }
+
             b.addEventListener('click', function () { addCharm(file, true); });
             grid.appendChild(b);
         });
@@ -317,12 +334,12 @@
             toast('La talla ' + size + ' admite máximo ' + max + ' charms.', true);
         }
 
-        // XS restringe los colores de collar: si el actual no aplica, mover al primero válido.
+        // Si el color actual está agotado en la talla nueva, mover al primero disponible.
         if (!collarColorAllowed(state.collarColor)) {
             var valid = (cfg.collarColors || []).filter(collarColorAllowed)[0];
             if (valid) {
+                toast(state.collarColor.label + ' agotado en talla ' + size + ': color cambiado a ' + valid.label + '.', true);
                 state.collarColor = valid;
-                toast('Talla XS: color cambiado a ' + valid.label + '.', true);
             }
         }
 
@@ -346,6 +363,10 @@
     function addCharm(value, isEmoji) {
         if (state.charms.length >= maxCharms()) {
             toast('Máximo ' + maxCharms() + ' charms para la talla ' + state.size + '.', true);
+            return;
+        }
+        if (isPiezaAgotada(state.charmColor, value)) {
+            toast('Esa pieza está agotada en este color.', true);
             return;
         }
 

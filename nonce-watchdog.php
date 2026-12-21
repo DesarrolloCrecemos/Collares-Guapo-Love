@@ -218,17 +218,27 @@ class CollarNonceWatchdog {
         return get_option(self::OPT_NOTIFY, '') === '1';
     }
 
-    /** Purga solo las URLs indicadas, sin tocar el resto de la caché del sitio. */
+    /**
+     * Purga solo las URLs indicadas, sin tocar el resto de la caché del sitio.
+     *
+     * Se usa la acción pública de LiteSpeed: Purge::purge_url() no es estático y
+     * llamarlo así era un error fatal que cortaba la pasada antes de purgar.
+     *
+     * Dentro del cron LiteSpeed no puede enviar la cabecera de purga: la guarda en
+     * una cola que sale con la siguiente petición que pase por PHP. Esa petición se
+     * hace aquí mismo (igual que hace LiteSpeed en WP-CLI) para no depender de que
+     * llegue una visita.
+     */
     private function purge_urls($urls) {
-        if (!class_exists('LiteSpeed\Purge')) {
+        if (!has_action('litespeed_purge_url')) {
             return false;
         }
 
         foreach (array_unique($urls) as $url) {
-            if (method_exists('LiteSpeed\Purge', 'purge_url')) {
-                LiteSpeed\Purge::purge_url($url);
-            }
+            do_action('litespeed_purge_url', $url);
         }
+
+        wp_remote_get(admin_url('admin-ajax.php'), array('timeout' => 10, 'sslverify' => false));
 
         return true;
     }

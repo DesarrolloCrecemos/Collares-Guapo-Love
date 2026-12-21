@@ -137,11 +137,11 @@ function changeCollarSize(size) {
     const catNotice = document.getElementById('xs-cat-notice');
     if (catNotice) catNotice.style.display = isXS ? 'block' : 'none';
 
-    // Aplicar disponibilidad de colores del collar según la talla (XS tiene stock limitado)
+    // Aplicar disponibilidad de colores del collar según la talla
     applyCollarColorAvailability();
 }
 
-// Stock de colores del collar por talla. Solo XS tiene restricción; el resto admite todos.
+// Colores del collar. Los agotados por talla llegan en collarConfig.coloresAgotados.
 // Clases CSS: collar1=Naranja, collar2=Negro, collar3=Azul, collar4=Amarillo,
 // collar5=Rosa(fucsia), collar6=Rojo.
 const COLLAR_COLOR_NAMES = {
@@ -152,49 +152,58 @@ const COLLAR_COLOR_NAMES = {
     collar5: 'Rosa',
     collar6: 'Rojo'
 };
-const COLLAR_COLOR_STOCK_BY_SIZE = {
-    // En XS solo hay stock de Rosa (fucsia), Rojo y Azul.
-    XS: ['collar5', 'collar6', 'collar3']
-};
+
+function isCollarColorAgotado(colorName) {
+    const mapa = (window.collarConfig && window.collarConfig.coloresAgotados) || {};
+    return (mapa[colorName] || []).indexOf(collarSize) !== -1;
+}
 
 // Marca como "agotado" los colores sin stock para la talla actual y reactiva el resto.
-// Si el color activo deja de estar disponible, selecciona el primero disponible.
+// Si el color activo deja de estar disponible, selecciona el primero disponible y avisa.
 function applyCollarColorAvailability() {
-    const allowed = COLLAR_COLOR_STOCK_BY_SIZE[collarSize] || null; // null = todos disponibles
-    let activeIsUnavailable = false;
+    let agotadoActivo = '';
+    let primeroDisponible = '';
 
     document.querySelectorAll('.collar-color-option').forEach(btn => {
         const colorClass = Array.from(btn.classList).find(c => /^collar\d+$/.test(c));
-        const isAllowed = !allowed || allowed.indexOf(colorClass) !== -1;
+        const nombre = COLLAR_COLOR_NAMES[colorClass] || '';
 
-        if (isAllowed) {
+        if (!isCollarColorAgotado(nombre)) {
+            if (!primeroDisponible) primeroDisponible = colorClass;
+            btn.disabled = false;
             btn.classList.remove('color-unavailable');
             btn.style.pointerEvents = '';
-            btn.title = COLLAR_COLOR_NAMES[colorClass] || '';
+            btn.title = nombre;
         } else {
+            btn.disabled = true;
             btn.classList.add('color-unavailable');
             btn.style.pointerEvents = 'none';
-            btn.title = (COLLAR_COLOR_NAMES[colorClass] || '') + ' — Agotado en XS';
-            if (btn.classList.contains('active')) activeIsUnavailable = true;
+            btn.title = nombre + ' — Agotado en talla ' + collarSize;
+            if (btn.classList.contains('active')) agotadoActivo = nombre;
         }
     });
 
-    // Aviso de colores limitados
-    const colorNotice = document.getElementById('xs-color-notice');
-    if (colorNotice) colorNotice.style.display = allowed ? 'block' : 'none';
+    const nota = document.getElementById('color-agotado-note');
+    if (nota) nota.hidden = true;
 
     // Si el color seleccionado quedó agotado, pasar al primer color disponible
-    if (activeIsUnavailable && allowed && allowed.length) {
-        const firstClass = allowed[0];
-        changeCollarColor(firstClass, COLLAR_COLOR_NAMES[firstClass]);
+    if (agotadoActivo && primeroDisponible) {
+        const nuevo = COLLAR_COLOR_NAMES[primeroDisponible];
+        changeCollarColor(primeroDisponible, nuevo);
+        if (nota) {
+            nota.textContent = `El collar ${agotadoActivo} está agotado en talla ${collarSize}. Lo cambiamos a ${nuevo}; puedes elegir otro color.`;
+            nota.hidden = false;
+        }
     }
 }
 
 // Función: Cambiar color del collar
 function changeCollarColor(colorClass, colorName) {
     // No permitir seleccionar un color sin stock para la talla actual (defensa extra)
-    const allowedColors = COLLAR_COLOR_STOCK_BY_SIZE[collarSize] || null;
-    if (allowedColors && allowedColors.indexOf(colorClass) === -1) return;
+    if (isCollarColorAgotado(colorName)) return;
+
+    const nota = document.getElementById('color-agotado-note');
+    if (nota) nota.hidden = true;
 
     // Quitar active de todos
     document.querySelectorAll('.collar-color-option').forEach(btn => {
@@ -276,8 +285,16 @@ function loadEmojis(colorHex) {
             key.style.textShadow = 'none';
             key.style.boxShadow = 'none';
         }
+
+        // Letras sin stock en este color: apagadas y sin clic
+        const agotada = isPiezaAgotada(colorHex, key.textContent.trim());
+        key.classList.toggle('pieza-agotada', agotada);
+        key.disabled = agotada;
+        key.title = agotada ? 'Agotada en este color' : '';
     });
-    
+
+    updatePiezasAgotadasNote(colorHex);
+
     // Obtener contenedor de emojis
     const emojiGrid = document.getElementById('emojis-display-grid');
     if (!emojiGrid) return;
@@ -298,7 +315,12 @@ function loadEmojis(colorHex) {
         emojiBtn.className = 'emoji-item';
         emojiBtn.onclick = () => addCharm(filename, colorHex, true);
         emojiBtn.title = `Emoji ${index + 1}`;
-        
+        if (isPiezaAgotada(colorHex, filename)) {
+            emojiBtn.classList.add('pieza-agotada');
+            emojiBtn.disabled = true;
+            emojiBtn.title = 'Agotado en este color';
+        }
+
         const img = document.createElement('img');
         // Usar carpeta sin # (ej: FF015B en lugar de #FF015B)
         const folderName = emojiColorToFolder[colorHex] || colorHex.replace('#', '');
@@ -315,6 +337,31 @@ function loadEmojis(colorHex) {
     });
 }
 
+// Piezas sueltas sin stock por color (letras o archivos de emoji). La lista se
+// edita en Collares → Ajustes y llega en collarConfig.piezasAgotadas.
+function isPiezaAgotada(colorHex, value) {
+    const mapa = (window.collarConfig && window.collarConfig.piezasAgotadas) || {};
+    const lista = mapa[colorHex] || [];
+    return lista.indexOf(value) !== -1;
+}
+
+// Aviso bajo el teclado cuando el color activo tiene piezas agotadas
+function updatePiezasAgotadasNote(colorHex) {
+    const keyboard = document.querySelector('.letters-number-keyboard');
+    if (!keyboard) return;
+    let note = document.getElementById('piezas-agotadas-note');
+    if (!note) {
+        note = document.createElement('p');
+        note.id = 'piezas-agotadas-note';
+        note.className = 'piezas-agotadas-note';
+        keyboard.parentNode.insertBefore(note, keyboard.nextSibling);
+    }
+    const mapa = (window.collarConfig && window.collarConfig.piezasAgotadas) || {};
+    const hay = (mapa[colorHex] || []).length > 0;
+    note.textContent = hay ? 'Las piezas en gris están agotadas en este color. ¡Pruébalas en otro color!' : '';
+    note.style.display = hay ? 'block' : 'none';
+}
+
 // Función: Añadir un charm (letra, número o emoji)
 function addCharm(item, colorHex = null, isEmoji = false) {
     // Límite máximo de charms por talla. La UI ya queda bloqueada visualmente,
@@ -323,9 +370,12 @@ function addCharm(item, colorHex = null, isEmoji = false) {
         updateCharmLimitUI();
         return;
     }
-    
+
     // Determinar si es letra glitter (Gold o Silver)
     const activeColor = isEmoji ? colorHex : currentCharmColor;
+
+    // Pieza sin stock en este color (la tecla ya está apagada; salvaguarda)
+    if (isPiezaAgotada(activeColor, item)) return;
     const isGlitter = (activeColor === '#GOLD' || activeColor === '#SILVER');
     
     const charm = {
@@ -698,6 +748,7 @@ document.addEventListener('DOMContentLoaded', function() {
     updateCharmsDisplay();
     updateSummary();
     loadEmojis('#FF64DC');
+    applyCollarColorAvailability();
 });
 
 // Función: Cambiar foto principal de la galería
