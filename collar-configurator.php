@@ -83,7 +83,8 @@ function collar_configurador_shortcode($atts) {
             ajaxUrl:        '<?php echo esc_js(admin_url('admin-ajax.php')); ?>',
             nonce:          '<?php echo wp_create_nonce('collar_config_nonce'); ?>',
             gummyProductId: <?php echo (int) get_option('gummy_product_id', 0); ?>,
-            piezasAgotadas: <?php echo wp_json_encode((object) CollarConfiguratorAJAX::piezas_agotadas()); ?>
+            piezasAgotadas: <?php echo wp_json_encode((object) CollarConfiguratorAJAX::piezas_agotadas()); ?>,
+            coloresAgotados: <?php echo wp_json_encode(CollarConfiguratorAJAX::COLORES_AGOTADOS); ?>
         };
     }
     
@@ -130,9 +131,16 @@ class CollarConfiguratorAJAX {
         'XL' => 9,
     );
 
-    // Colores de collar con stock por talla. Solo XS está restringido (stock limitado).
-    // Las demás tallas admiten todos los colores, por eso no se listan aquí.
-    const XS_ALLOWED_COLORS = array('Rosa', 'Rojo', 'Azul');
+    // Colores de collar agotados, por talla. Un color que no aparece aquí está
+    // disponible en todas. Lo usan la tienda, el Panel Interno y la validación al
+    // comprar: para reponer stock basta con quitar la talla de esta lista.
+    // Rosa y Negro: aviso del equipo, 21 dic 2026.
+    const COLORES_AGOTADOS = array(
+        'Rosa'     => array('XS', 'S', 'M', 'L', 'XL'),
+        'Negro'    => array('XS', 'L', 'XL'),
+        'Naranja'  => array('XS'),
+        'Amarillo' => array('XS'),
+    );
 
     // Precio del Gummy dentro del bundle, por tamaño del collar (~10% off sobre $58.900).
     const BUNDLE_GUMMY_PRICE = array(
@@ -178,6 +186,11 @@ class CollarConfiguratorAJAX {
     const EMOJI_FORMAS = array('corazón', 'estrella', 'flor', 'paz', 'rayo', 'carita feliz', 'calavera', 'mariposa', 'luna');
 
     const LETRAS_CHARMS = array('A','B','C','D','E','F','G','H','I','J','K','L','M','N','Ñ','O','P','Q','R','S','T','U','V','W','X','Y','Z');
+
+    /** True si el collar de ese color no tiene stock en la talla. */
+    public static function color_agotado($color, $size) {
+        return isset(self::COLORES_AGOTADOS[$color]) && in_array($size, self::COLORES_AGOTADOS[$color], true);
+    }
 
     /** Piezas agotadas por color: array('#HEX' => array(letras y archivos de emoji)). */
     public static function piezas_agotadas() {
@@ -1390,6 +1403,12 @@ class CollarConfiguratorAJAX {
         // por eso no se quita de ALLOWED_SIZES).
         if ($collar_size === 'XS') {
             wp_send_json_error(array('message' => 'La talla XS ya no está disponible. Elige otra talla.'));
+            return;
+        }
+
+        // Igual que con las piezas: cubre pestañas abiertas desde antes del cambio.
+        if (self::color_agotado($collar_color, $collar_size)) {
+            wp_send_json_error(array('message' => 'El collar ' . $collar_color . ' está agotado en talla ' . $collar_size . '. Elige otro color o talla para continuar.'));
             return;
         }
 

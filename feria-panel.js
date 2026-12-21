@@ -103,9 +103,9 @@
     }
 
     function collarColorAllowed(color) {
-        // XS tiene stock limitado de colores de collar, igual que en la tienda.
-        if (state.size !== 'XS') return true;
-        return (cfg.xsColors || []).indexOf(color.label) !== -1;
+        // Mismos colores agotados por talla que en la tienda.
+        var tallas = (cfg.coloresAgotados || {})[color.label] || [];
+        return tallas.indexOf(state.size) === -1;
     }
 
     var toastTimer = null;
@@ -334,12 +334,12 @@
             toast('La talla ' + size + ' admite máximo ' + max + ' charms.', true);
         }
 
-        // XS restringe los colores de collar: si el actual no aplica, mover al primero válido.
+        // Si el color actual está agotado en la talla nueva, mover al primero disponible.
         if (!collarColorAllowed(state.collarColor)) {
             var valid = (cfg.collarColors || []).filter(collarColorAllowed)[0];
             if (valid) {
+                toast(state.collarColor.label + ' agotado en talla ' + size + ': color cambiado a ' + valid.label + '.', true);
                 state.collarColor = valid;
-                toast('Talla XS: color cambiado a ' + valid.label + '.', true);
             }
         }
 

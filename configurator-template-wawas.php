@@ -54,7 +54,7 @@
     text-align: center;
 }
 
-/* Colores del collar sin stock para la talla seleccionada (ej. XS) */
+/* Colores del collar sin stock para la talla seleccionada */
 .collar-color-option.color-unavailable {
     position: relative;
     opacity: 0.4;
@@ -410,6 +410,7 @@
                         <button class="collar-color-option collar5" onclick="changeCollarColor('collar5','Rosa')" title="Rosa"></button>
                         <button class="collar-color-option collar6" onclick="changeCollarColor('collar6','Rojo')" title="Rojo"></button>
                     </div>
+                    <p id="color-agotado-note" class="piezas-agotadas-note" role="status" hidden></p>
 
                     <!-- Visualizador del collar (movido aquí) -->
                     <div class="collar-preview-section">

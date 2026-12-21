@@ -436,6 +436,9 @@ class CollarFeriaPanel {
         if (!in_array($color, wp_list_pluck($this->collar_colors(), 'label'), true)) {
             throw new Exception('Color de collar no válido.');
         }
+        if (CollarConfiguratorAJAX::color_agotado($color, $size)) {
+            throw new Exception(sprintf('El collar %s está agotado en talla %s.', $color, $size));
+        }
 
         $charms = $this->sanitize_charms(isset($data['charms']) ? $data['charms'] : null);
         $count  = count($charms);
@@ -719,7 +722,7 @@ class CollarFeriaPanel {
             'maxBySize'   => CollarConfiguratorAJAX::MAX_CHARMS_BY_SIZE,
             'sizes'       => $this->visible_sizes(),
             'gallery'     => $this->gallery_images(),
-            'xsColors'    => CollarConfiguratorAJAX::XS_ALLOWED_COLORS,
+            'coloresAgotados' => CollarConfiguratorAJAX::COLORES_AGOTADOS,
             'collarColors'=> $this->collar_colors(),
             'charmColors' => $this->charm_colors(),
             'emojis'      => $catalog['emojis'],
